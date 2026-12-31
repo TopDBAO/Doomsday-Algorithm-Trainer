@@ -120,6 +120,14 @@
     .year-input { min-width: 0; }
     .range-summary { min-height: 20px; margin-top: 12px; color: var(--muted); font-size: 11px; line-height: 1.45; }
     .range-error { color: var(--red); }
+    .timer-settings { margin-top: 17px; padding: 13px; border: 1px solid var(--line); border-radius: 12px; background: #0e131b; }
+    .timer-toggle { display: flex; align-items: center; gap: 9px; color: #e5e9f0; font-size: 12px; font-weight: 720; cursor: pointer; }
+    .timer-toggle input { width: 16px; height: 16px; accent-color: var(--accent-strong); }
+    .timer-duration { display: flex; align-items: center; gap: 9px; margin-top: 11px; color: var(--muted); font-size: 11px; }
+    .timer-duration input { width: 76px; min-height: 36px; padding: 0 9px; border: 1px solid var(--line-strong); border-radius: 8px; color: var(--text); background: #0b0f16; }
+    .timer-readout { display: none; align-items: center; justify-content: center; gap: 7px; margin-top: 10px; color: #c7beff; font-size: 13px; font-weight: 760; font-variant-numeric: tabular-nums; }
+    .timer-readout.active { display: flex; }
+    .timer-readout.urgent { color: var(--red); }
     .settings-divider { height: 1px; margin: 20px 0 17px; background: var(--line); }
     .range-note { display: flex; gap: 9px; align-items: flex-start; color: var(--faint); font-size: 11px; line-height: 1.55; }
     .range-note svg { width: 15px; height: 15px; flex: 0 0 15px; margin-top: 1px; color: #8c80d9; }
@@ -195,6 +203,7 @@
           <div class="date-display" id="date-display">Ready for a date?</div>
           <div class="question-hint" id="question-hint">Choose your year range, then start a practice question.</div>
           <div class="sound-row" id="sound-row" aria-live="polite"></div>
+          <div class="timer-readout" id="timer-readout" role="timer" aria-live="off">⏱ <span id="timer-value">00:00</span></div>
         </div>
 
         <div class="answer-section">
@@ -248,6 +257,11 @@
         </div>
         <div class="range-summary" id="range-summary">Questions from 1900 through 1999.</div>
 
+        <div class="timer-settings">
+          <label class="timer-toggle"><input id="timer-enabled" type="checkbox"> Add a timer to each question</label>
+          <label class="timer-duration" for="timer-seconds">Time limit <input id="timer-seconds" type="number" min="5" max="600" step="5" value="30"> seconds</label>
+        </div>
+
         <div class="settings-divider"></div>
         <div class="range-note">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg>
@@ -285,13 +299,51 @@
         endYear: document.getElementById('end-year'),
         rangePreset: document.getElementById('range-preset'),
         rangeSummary: document.getElementById('range-summary'),
-        announcer: document.getElementById('announcer')
+        announcer: document.getElementById('announcer'),
+        timerEnabled: document.getElementById('timer-enabled'),
+        timerSeconds: document.getElementById('timer-seconds'),
+        timerReadout: document.getElementById('timer-readout'),
+        timerValue: document.getElementById('timer-value')
       };
 
       let mode = 'regular';
       let currentQuestion = null;
       let hasAnswered = false;
       let lastQuestionKey = '';
+      let timerInterval = null;
+      let secondsLeft = 0;
+
+      function stopTimer() {
+        if (timerInterval !== null) clearInterval(timerInterval);
+        timerInterval = null;
+        elements.timerReadout.classList.remove('active', 'urgent');
+      }
+
+      function renderTimer() {
+        const minutes = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
+        const seconds = String(secondsLeft % 60).padStart(2, '0');
+        elements.timerValue.textContent = `${minutes}:${seconds}`;
+        elements.timerReadout.classList.toggle('urgent', secondsLeft <= 5);
+      }
+
+      function startTimer() {
+        stopTimer();
+        if (!elements.timerEnabled.checked) return;
+        const configured = Number(elements.timerSeconds.value);
+        const duration = Number.isInteger(configured) && configured >= 5 && configured <= 600 ? configured : 30;
+        elements.timerSeconds.value = String(duration);
+        secondsLeft = duration;
+        elements.timerReadout.classList.add('active');
+        renderTimer();
+        timerInterval = setInterval(() => {
+          secondsLeft -= 1;
+          renderTimer();
+          if (secondsLeft <= 0) {
+            stopTimer();
+            timeExpired();
+          }
+        }, 1000);
+      }
 
       function isLeapYear(year) {
         return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
@@ -357,6 +409,7 @@
       function setMode(nextMode) {
         if (mode === nextMode) return;
         stopSpeech();
+        stopTimer();
         mode = nextMode;
         currentQuestion = null;
         hasAnswered = false;
@@ -462,6 +515,7 @@
           return;
         }
         stopSpeech();
+        stopTimer();
         currentQuestion = generateRandomDate(range.start, range.end);
         let key = `${currentQuestion.year}-${currentQuestion.month}-${currentQuestion.day}`;
         // Avoid an identical question back-to-back when the selected range has alternatives.
@@ -489,6 +543,7 @@
         });
         renderSoundButton();
         elements.actionRow.innerHTML = '';
+        startTimer();
         // Speech is triggered by the user's Start/Next click, so browsers allow playback.
         if (mode === 'realtime') speakCurrentDate();
         elements.announcer.textContent = mode === 'regular'
@@ -500,6 +555,7 @@
         if (!currentQuestion || hasAnswered) return;
         hasAnswered = true;
         stopSpeech();
+        stopTimer();
         const correctDay = weekdayForDate(currentQuestion);
         const isCorrect = selectedDay === correctDay;
         setAnswersEnabled(false);
@@ -521,6 +577,28 @@
         elements.announcer.textContent = isCorrect
           ? `Correct. ${formatDate(currentQuestion)} was a ${DAY_NAMES[correctDay]}.`
           : `Not quite. ${formatDate(currentQuestion)} was a ${DAY_NAMES[correctDay]}.`;
+      }
+
+      function timeExpired() {
+        if (!currentQuestion || hasAnswered) return;
+        hasAnswered = true;
+        stopSpeech();
+        const correctDay = weekdayForDate(currentQuestion);
+        setAnswersEnabled(false);
+        elements.answerButtons.forEach(button => {
+          button.classList.remove('is-wrong');
+          if (Number(button.dataset.day) === correctDay) button.classList.add('is-correct');
+        });
+        elements.feedback.className = 'feedback show incorrect';
+        elements.feedbackTitle.textContent = "Time's up!";
+        elements.feedbackDetail.textContent = `${formatDate(currentQuestion)} was a ${DAY_NAMES[correctDay]}.`;
+        elements.dateDisplay.textContent = formatDate(currentQuestion);
+        elements.dateDisplay.classList.remove('hidden-date');
+        elements.questionLabel.textContent = 'Answer revealed';
+        elements.questionHint.textContent = 'The timer ran out. Try another date when you are ready.';
+        elements.soundRow.innerHTML = '';
+        showNextButton();
+        elements.announcer.textContent = `Time's up. ${formatDate(currentQuestion)} was a ${DAY_NAMES[correctDay]}.`;
       }
 
       elements.regularMode.addEventListener('click', () => setMode('regular'));
