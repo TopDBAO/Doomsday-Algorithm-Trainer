@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0d12">
+  <meta name="description" content="An unlimited Doomsday Algorithm date-practice tool with regular and spoken-date practice modes.">
+  <title>Doomsday — Date Practice</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b0d12;
+      --panel: #11151d;
+      --panel-2: #151b25;
+      --panel-3: #1a2230;
+      --line: #252e3b;
+      --line-strong: #354154;
+      --text: #f3f5f8;
+      --muted: #9aa5b5;
+      --faint: #697587;
+      --accent: #9b8cff;
+      --accent-strong: #806cff;
+      --accent-wash: rgba(155, 140, 255, .13);
+      --green: #63d6a0;
+      --green-wash: rgba(99, 214, 160, .11);
+      --red: #ff858e;
+      --red-wash: rgba(255, 133, 142, .10);
+      --radius: 18px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { min-width: 320px; background: var(--bg); }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse at 50% -18%, rgba(113, 94, 255, .16), transparent 46%),
+        var(--bg);
+    }
+    button, input, select { font: inherit; }
+    button { -webkit-tap-highlight-color: transparent; }
+    .shell { width: min(100% - 36px, 1040px); margin: 0 auto; padding: 26px 0 38px; }
+
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 58px; }
+    .brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .brand-mark {
+      display: grid; place-items: center; width: 38px; height: 38px; flex: 0 0 38px;
+      border: 1px solid rgba(174, 162, 255, .35); border-radius: 12px;
+      color: #c5bcff; background: linear-gradient(145deg, rgba(155,140,255,.2), rgba(155,140,255,.05));
+    }
+    .brand-name { font-size: 14px; font-weight: 760; letter-spacing: .035em; }
+    .brand-sub { color: var(--muted); font-size: 11px; margin-top: 2px; letter-spacing: .07em; text-transform: uppercase; }
+    .privacy-note { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
+    .privacy-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 12px rgba(99,214,160,.45); }
+
+    .intro { text-align: center; margin: 0 auto 34px; max-width: 680px; }
+    .eyebrow { color: #b5aaff; text-transform: uppercase; letter-spacing: .17em; font-size: 10px; font-weight: 800; }
+    h1 { margin: 12px 0 10px; font-size: clamp(34px, 6vw, 54px); line-height: 1.04; letter-spacing: -.055em; font-weight: 790; }
+    .intro p { color: var(--muted); font-size: 15px; line-height: 1.65; margin: 0; }
+
+    .workspace { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; align-items: start; }
+    .practice-card, .settings-card { border: 1px solid var(--line); border-radius: var(--radius); background: rgba(17, 21, 29, .94); box-shadow: 0 20px 70px rgba(0,0,0,.2); }
+    .practice-card { min-height: 560px; padding: 22px; display: flex; flex-direction: column; }
+    .card-top { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+    .section-kicker { color: var(--muted); font-size: 11px; font-weight: 750; text-transform: uppercase; letter-spacing: .13em; }
+    .mode-switch { display: inline-flex; gap: 4px; padding: 4px; background: #0c1017; border: 1px solid var(--line); border-radius: 12px; }
+    .mode-button { border: 0; border-radius: 8px; padding: 9px 12px; color: var(--muted); background: transparent; cursor: pointer; font-size: 12px; font-weight: 720; transition: .18s ease; }
+    .mode-button[aria-pressed="true"] { color: #fff; background: #292442; box-shadow: inset 0 0 0 1px rgba(174,162,255,.18); }
+    .mode-button:focus-visible, .answer-button:focus-visible, .primary-button:focus-visible, .secondary-button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+    .question-area { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 46px 10px 38px; }
+    .question-label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .15em; font-weight: 750; }
+    .date-display { min-height: 75px; display: flex; align-items: center; justify-content: center; margin: 13px 0 8px; font-size: clamp(28px, 4.4vw, 42px); line-height: 1.18; letter-spacing: -.04em; font-weight: 780; }
+    .date-display.hidden-date { color: #d7d2ff; font-size: clamp(24px, 3.3vw, 31px); letter-spacing: -.025em; }
+    .question-hint { min-height: 24px; max-width: 440px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+    .sound-row { display: flex; align-items: center; justify-content: center; min-height: 42px; margin-top: 14px; }
+    .sound-button { display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; border: 1px solid var(--line-strong); border-radius: 10px; color: #ddd8ff; background: rgba(155,140,255,.08); cursor: pointer; font-size: 12px; font-weight: 700; transition: background .18s, border-color .18s, transform .18s; }
+    .sound-button:hover:not(:disabled) { background: rgba(155,140,255,.15); border-color: #7163bc; }
+    .sound-button:active:not(:disabled) { transform: translateY(1px); }
+    .sound-button:disabled { opacity: .45; cursor: not-allowed; }
+    .sound-button svg { width: 15px; height: 15px; }
+
+    .answer-section { width: min(100%, 560px); margin: 0 auto; }
+    .answer-heading { margin-bottom: 13px; color: var(--muted); text-align: center; font-size: 12px; font-weight: 680; }
+    .answers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
+    .answer-button { min-height: 48px; padding: 10px 6px; border: 1px solid var(--line-strong); border-radius: 11px; color: #e4e8ef; background: #171d27; cursor: pointer; font-size: 13px; font-weight: 720; transition: .16s ease; }
+    .answer-button:hover:not(:disabled) { border-color: #8979e8; color: white; background: #211e36; transform: translateY(-1px); }
+    .answer-button:disabled { cursor: default; opacity: .58; }
+    .answer-button.is-correct { opacity: 1; color: #baf3d8; border-color: rgba(99,214,160,.55); background: var(--green-wash); }
+    .answer-button.is-wrong { opacity: 1; color: #ffc0c4; border-color: rgba(255,133,142,.5); background: var(--red-wash); }
+
+    .feedback { display: none; margin-top: 15px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; text-align: center; background: #141a23; }
+    .feedback.show { display: block; animation: appear .2s ease-out; }
+    .feedback.correct { border-color: rgba(99,214,160,.34); background: var(--green-wash); }
+    .feedback.incorrect { border-color: rgba(255,133,142,.3); background: var(--red-wash); }
+    .feedback-title { font-size: 14px; font-weight: 800; }
+    .feedback.correct .feedback-title { color: var(--green); }
+    .feedback.incorrect .feedback-title { color: var(--red); }
+    .feedback-detail { color: #d5dbe4; font-size: 12px; margin-top: 5px; line-height: 1.5; }
+
+    .action-row { display: flex; justify-content: center; gap: 10px; margin-top: 18px; }
+    .primary-button, .secondary-button { min-height: 45px; border-radius: 11px; padding: 0 20px; cursor: pointer; font-size: 13px; font-weight: 780; transition: .18s ease; }
+    .primary-button { min-width: 164px; border: 1px solid #9d90ff; color: #fff; background: linear-gradient(135deg, #8875f4, #6f5cda); box-shadow: 0 8px 22px rgba(111,92,218,.18); }
+    .primary-button:hover { filter: brightness(1.09); transform: translateY(-1px); }
+    .secondary-button { border: 1px solid var(--line-strong); color: #d6dce6; background: #171d27; }
+    .secondary-button:hover { border-color: #66748a; background: #1c2532; }
+    .primary-button:disabled, .secondary-button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+
+    .settings-card { padding: 21px; }
+    .settings-heading { display: flex; align-items: center; gap: 9px; margin: 0 0 7px; font-size: 15px; font-weight: 780; }
+    .settings-heading svg { width: 17px; height: 17px; color: #b5aaff; }
+    .settings-description { margin: 0 0 20px; color: var(--muted); font-size: 12px; line-height: 1.55; }
+    .field-label { display: block; margin-bottom: 8px; color: #dce1ea; font-size: 11px; font-weight: 750; }
+    .preset-select, .year-input { width: 100%; min-height: 42px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 10px; color: var(--text); background: #0d121a; font-size: 13px; }
+    .preset-select { cursor: pointer; }
+    .year-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 13px; }
+    .year-fields .field-label { margin-bottom: 6px; color: var(--muted); font-size: 10px; }
+    .year-input { min-width: 0; }
+    .range-summary { min-height: 20px; margin-top: 12px; color: var(--muted); font-size: 11px; line-height: 1.45; }
+    .range-error { color: var(--red); }
+    .settings-divider { height: 1px; margin: 20px 0 17px; background: var(--line); }
+    .range-note { display: flex; gap: 9px; align-items: flex-start; color: var(--faint); font-size: 11px; line-height: 1.55; }
+    .range-note svg { width: 15px; height: 15px; flex: 0 0 15px; margin-top: 1px; color: #8c80d9; }
+
+    .footer { margin-top: 21px; text-align: center; color: #697587; font-size: 11px; }
+    .footer span { color: #a9b2c0; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    @keyframes appear { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    @media (max-width: 790px) {
+      .topbar { margin-bottom: 42px; }
+      .workspace { grid-template-columns: 1fr; }
+      .settings-card { grid-row: 1; }
+      .practice-card { min-height: 520px; }
+      .settings-card { padding: 18px; }
+      .settings-description { margin-bottom: 15px; }
+      .settings-divider, .range-note { display: none; }
+    }
+    @media (max-width: 520px) {
+      .shell { width: min(100% - 24px, 1040px); padding-top: 17px; }
+      .topbar { margin-bottom: 36px; }
+      .privacy-note { font-size: 10px; }
+      .intro { margin-bottom: 24px; }
+      .intro p { font-size: 13px; }
+      .practice-card { min-height: 540px; padding: 15px; }
+      .card-top { align-items: flex-start; flex-direction: column; padding-bottom: 15px; }
+      .mode-switch { width: 100%; }
+      .mode-button { flex: 1; }
+      .question-area { padding: 37px 2px 29px; }
+      .answers { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .answer-button { min-height: 46px; }
+      .action-row { flex-direction: column; }
+      .primary-button, .secondary-button { width: 100%; }
+      .year-fields { gap: 8px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand" aria-label="Doomsday date practice">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3.5" y="5" width="17" height="15.5" rx="3"></rect><path d="M7.5 3.5v3M16.5 3.5v3M3.5 9.5h17M8 13h2.5M13.5 13H16M8 16.5h2.5"></path>
+          </svg>
+        </div>
+        <div><div class="brand-name">DOOMSDAY</div><div class="brand-sub">Date practice</div></div>
+      </div>
+      <div class="privacy-note"><span class="privacy-dot"></span> Practice only · No stats</div>
+    </header>
+
+    <section class="intro" aria-labelledby="page-title">
+      <div class="eyebrow">Train your calendar intuition</div>
+      <h1 id="page-title">Master the Doomsday.</h1>
+      <p>Practice identifying the weekday for any date. Keep going for as long as you like.</p>
+    </section>
+
+    <section class="workspace" aria-label="Practice and settings">
+      <section class="practice-card" aria-label="Date practice">
+        <div class="card-top">
+          <div class="section-kicker">Your practice session</div>
+          <div class="mode-switch" role="group" aria-label="Practice mode">
+            <button class="mode-button" id="regular-mode" type="button" aria-pressed="true">Regular</button>
+            <button class="mode-button" id="realtime-mode" type="button" aria-pressed="false">Real-time · Audio</button>
+          </div>
+        </div>
+
+        <div class="question-area" id="question-area">
+          <div class="question-label" id="question-label">Ready when you are</div>
+          <div class="date-display" id="date-display">Ready for a date?</div>
+          <div class="question-hint" id="question-hint">Choose your year range, then start a practice question.</div>
+          <div class="sound-row" id="sound-row" aria-live="polite"></div>
+        </div>
+
+        <div class="answer-section">
+          <div class="answer-heading" id="answer-heading">Which day of the week was it?</div>
+          <div class="answers" id="answers" role="group" aria-label="Choose the weekday">
+            <button class="answer-button" type="button" data-day="1" disabled>Monday</button>
+            <button class="answer-button" type="button" data-day="2" disabled>Tuesday</button>
+            <button class="answer-button" type="button" data-day="3" disabled>Wednesday</button>
+            <button class="answer-button" type="button" data-day="4" disabled>Thursday</button>
+            <button class="answer-button" type="button" data-day="5" disabled>Friday</button>
+            <button class="answer-button" type="button" data-day="6" disabled>Saturday</button>
+            <button class="answer-button" type="button" data-day="0" disabled>Sunday</button>
+          </div>
+          <div class="feedback" id="feedback" role="status" aria-live="polite">
+            <div class="feedback-title" id="feedback-title"></div>
+            <div class="feedback-detail" id="feedback-detail"></div>
+          </div>
+          <div class="action-row" id="action-row">
+            <button class="primary-button" id="start-button" type="button">Start practice <span aria-hidden="true">→</span></button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="settings-card" aria-labelledby="settings-title">
+        <h2 class="settings-heading" id="settings-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M2 14h4M10 8h4M18 16h4"></path></svg>
+          Year range
+        </h2>
+        <p class="settings-description">Pick a century or enter any custom range. Questions will only use years inside it.</p>
+
+        <label class="field-label" for="range-preset">Quick century range</label>
+        <select class="preset-select" id="range-preset">
+          <option value="custom">Custom range</option>
+          <option value="1800-1899">1800s · 1800–1899</option>
+          <option value="1900-1999" selected>1900s · 1900–1999</option>
+          <option value="2000-2099">2000s · 2000–2099</option>
+          <option value="2100-2199">2100s · 2100–2199</option>
+          <option value="1800-2099">1800s–2000s · 1800–2099</option>
+          <option value="1-9999">All supported years · 1–9999</option>
+        </select>
+
+        <div class="year-fields">
+          <div>
+            <label class="field-label" for="start-year">Start year</label>
+            <input class="year-input" id="start-year" type="number" inputmode="numeric" min="1" max="9999" step="1" value="1900">
+          </div>
+          <div>
+            <label class="field-label" for="end-year">End year</label>
+            <input class="year-input" id="end-year" type="number" inputmode="numeric" min="1" max="9999" step="1" value="1999">
+          </div>
+        </div>
+        <div class="range-summary" id="range-summary">Questions from 1900 through 1999.</div>
+
+        <div class="settings-divider"></div>
+        <div class="range-note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg>
+          <span>Gregorian calendar · Years 1–9999 · Dates are generated as you practice, not picked from a fixed question list.</span>
+        </div>
+      </aside>
+    </section>
+
+    <footer class="footer">No accounts. No history. <span>Just date practice.</span></footer>
+    <div class="sr-only" id="announcer" aria-live="polite" aria-atomic="true"></div>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+      const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+      const MONTH_DOOMSDAYS = [0, 3, 28, 14, 4, 9, 6, 11, 8, 5, 10, 7, 12];
+
+      const elements = {
+        regularMode: document.getElementById('regular-mode'),
+        realtimeMode: document.getElementById('realtime-mode'),
+        questionLabel: document.getElementById('question-label'),
+        dateDisplay: document.getElementById('date-display'),
+        questionHint: document.getElementById('question-hint'),
+        soundRow: document.getElementById('sound-row'),
+        answerHeading: document.getElementById('answer-heading'),
+        answerButtons: Array.from(document.querySelectorAll('.answer-button')),
+        feedback: document.getElementById('feedback'),
+        feedbackTitle: document.getElementById('feedback-title'),
+        feedbackDetail: document.getElementById('feedback-detail'),
+        actionRow: document.getElementById('action-row'),
+        startYear: document.getElementById('start-year'),
+        endYear: document.getElementById('end-year'),
+        rangePreset: document.getElementById('range-preset'),
+        rangeSummary: document.getElementById('range-summary'),
+        announcer: document.getElementById('announcer')
+      };
+
+      let mode = 'regular';
+      let currentQuestion = null;
+      let hasAnswered = false;
+      let lastQuestionKey = '';
+
+      function isLeapYear(year) {
+        return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+      }
+
+      function daysInMonth(year, month) {
+        if (month === 2) return isLeapYear(year) ? 29 : 28;
+        return [4, 6, 9, 11].includes(month) ? 30 : 31;
+      }
+
+      // Number of days before January 1 of the given positive Gregorian year.
+      function daysBeforeYear(year) {
+        const prior = year - 1;
+        return 365 * prior + Math.floor(prior / 4) - Math.floor(prior / 100) + Math.floor(prior / 400);
+      }
+
+      // Picks uniformly from every calendar date in the inclusive year range.
+      function generateRandomDate(startYear, endYear) {
+        const firstDay = daysBeforeYear(startYear);
+        const totalDays = daysBeforeYear(endYear + 1) - firstDay;
+        const ordinal = firstDay + Math.floor(Math.random() * totalDays);
+
+        let low = startYear;
+        let high = endYear + 1;
+        while (low + 1 < high) {
+          const middle = Math.floor((low + high) / 2);
+          if (daysBeforeYear(middle) <= ordinal) low = middle;
+          else high = middle;
+        }
+
+        const year = low;
+        let dayOfYear = ordinal - daysBeforeYear(year);
+        let month = 1;
+        while (dayOfYear >= daysInMonth(year, month)) {
+          dayOfYear -= daysInMonth(year, month);
+          month += 1;
+        }
+        return { year, month, day: dayOfYear + 1 };
+      }
+
+      // Doomsday calculation. Weekday numbers follow JavaScript's convention: Sunday = 0.
+      function weekdayForDate({ year, month, day }) {
+        const century = Math.floor(year / 100);
+        const lastTwoDigits = year % 100;
+        const centuryAnchor = (5 * (century % 4) + 2) % 7;
+        const doomsday = (
+          centuryAnchor +
+          Math.floor(lastTwoDigits / 12) +
+          (lastTwoDigits % 12) +
+          Math.floor((lastTwoDigits % 12) / 4)
+        ) % 7;
+
+        let monthAnchor = MONTH_DOOMSDAYS[month];
+        if (month === 1 && isLeapYear(year)) monthAnchor = 4;
+        if (month === 2 && isLeapYear(year)) monthAnchor = 29;
+        return ((doomsday + day - monthAnchor) % 7 + 7) % 7;
+      }
+
+      function formatDate(date) {
+        return `${MONTH_NAMES[date.month - 1]} ${date.day}, ${date.year}`;
+      }
+
+      function setMode(nextMode) {
+        if (mode === nextMode) return;
+        stopSpeech();
+        mode = nextMode;
+        currentQuestion = null;
+        hasAnswered = false;
+        elements.regularMode.setAttribute('aria-pressed', String(mode === 'regular'));
+        elements.realtimeMode.setAttribute('aria-pressed', String(mode === 'realtime'));
+        elements.questionLabel.textContent = 'Ready when you are';
+        elements.dateDisplay.textContent = 'Ready for a date?';
+        elements.dateDisplay.classList.toggle('hidden-date', mode === 'realtime');
+        elements.questionHint.textContent = mode === 'regular'
+          ? 'A date will appear on screen. Work out its weekday.'
+          : 'Listen to the spoken date, then choose its weekday. The date stays hidden until you answer.';
+        elements.soundRow.innerHTML = '';
+        elements.answerHeading.textContent = 'Which day of the week was it?';
+        elements.feedback.className = 'feedback';
+        elements.feedbackTitle.textContent = '';
+        elements.feedbackDetail.textContent = '';
+        setAnswersEnabled(false);
+        showStartButton();
+        elements.announcer.textContent = mode === 'regular' ? 'Regular practice selected.' : 'Real-time audio practice selected.';
+      }
+
+      function getYearRange() {
+        const start = Number(elements.startYear.value);
+        const end = Number(elements.endYear.value);
+        if (!Number.isInteger(start) || !Number.isInteger(end) || start < 1 || end > 9999 || start > end) {
+          return { valid: false, message: 'Enter whole years from 1 to 9999, and make sure the start year is not after the end year.' };
+        }
+        return { valid: true, start, end };
+      }
+
+      function updateRangeSummary() {
+        const range = getYearRange();
+        if (!range.valid) {
+          elements.rangeSummary.textContent = range.message;
+          elements.rangeSummary.classList.add('range-error');
+          return false;
+        }
+        elements.rangeSummary.textContent = `Questions from ${range.start} through ${range.end}.`;
+        elements.rangeSummary.classList.remove('range-error');
+        return true;
+      }
+
+      function applyPreset(value) {
+        if (value === 'custom') return;
+        const [start, end] = value.split('-').map(Number);
+        elements.startYear.value = String(start);
+        elements.endYear.value = String(end);
+        updateRangeSummary();
+      }
+
+      function setAnswersEnabled(enabled) {
+        elements.answerButtons.forEach(button => { button.disabled = !enabled; });
+      }
+
+      function showStartButton() {
+        elements.actionRow.innerHTML = '<button class="primary-button" id="start-button" type="button">Start practice <span aria-hidden="true">→</span></button>';
+        document.getElementById('start-button').addEventListener('click', startPractice);
+      }
+
+      function showNextButton() {
+        elements.actionRow.innerHTML = '<button class="primary-button" id="next-button" type="button">Next date <span aria-hidden="true">→</span></button>';
+        document.getElementById('next-button').addEventListener('click', nextQuestion);
+      }
+
+      function speakCurrentDate() {
+        if (!currentQuestion || !('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
+          elements.soundRow.innerHTML = '<span class="question-hint">Speech playback is not supported by this browser.</span>';
+          return;
+        }
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(formatDate(currentQuestion));
+        utterance.lang = 'en-US';
+        utterance.rate = 0.92;
+        utterance.pitch = 1;
+        utterance.volume = 1;
+        window.speechSynthesis.speak(utterance);
+      }
+
+      function stopSpeech() {
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      }
+
+      function renderSoundButton() {
+        elements.soundRow.innerHTML = '';
+        if (mode !== 'realtime' || hasAnswered || !currentQuestion) return;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'sound-button';
+        button.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"></path><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"></path></svg> Replay date';
+        button.addEventListener('click', speakCurrentDate);
+        elements.soundRow.appendChild(button);
+      }
+
+      function startPractice() {
+        if (!updateRangeSummary()) return;
+        nextQuestion();
+      }
+
+      function nextQuestion() {
+        const range = getYearRange();
+        if (!range.valid) {
+          updateRangeSummary();
+          return;
+        }
+        stopSpeech();
+        currentQuestion = generateRandomDate(range.start, range.end);
+        let key = `${currentQuestion.year}-${currentQuestion.month}-${currentQuestion.day}`;
+        // Avoid an identical question back-to-back when the selected range has alternatives.
+        if (key === lastQuestionKey && daysBeforeYear(range.end + 1) - daysBeforeYear(range.start) > 1) {
+          for (let attempt = 0; attempt < 5 && key === lastQuestionKey; attempt += 1) {
+            currentQuestion = generateRandomDate(range.start, range.end);
+            key = `${currentQuestion.year}-${currentQuestion.month}-${currentQuestion.day}`;
+          }
+        }
+        lastQuestionKey = key;
+        hasAnswered = false;
+        elements.questionLabel.textContent = mode === 'regular' ? 'Find the weekday' : 'Listen carefully';
+        elements.dateDisplay.textContent = mode === 'regular' ? formatDate(currentQuestion) : 'Date hidden';
+        elements.dateDisplay.classList.toggle('hidden-date', mode === 'realtime');
+        elements.questionHint.textContent = mode === 'regular'
+          ? 'Use the Doomsday Algorithm to work out the day.'
+          : 'The date will be revealed after you submit your answer.';
+        elements.answerHeading.textContent = 'Which day of the week was it?';
+        elements.feedback.className = 'feedback';
+        elements.feedbackTitle.textContent = '';
+        elements.feedbackDetail.textContent = '';
+        elements.answerButtons.forEach(button => {
+          button.disabled = false;
+          button.classList.remove('is-correct', 'is-wrong');
+        });
+        renderSoundButton();
+        elements.actionRow.innerHTML = '';
+        // Speech is triggered by the user's Start/Next click, so browsers allow playback.
+        if (mode === 'realtime') speakCurrentDate();
+        elements.announcer.textContent = mode === 'regular'
+          ? `New date: ${formatDate(currentQuestion)}. Choose the weekday.`
+          : 'A new date has been spoken. Choose the weekday.';
+      }
+
+      function answerQuestion(selectedDay) {
+        if (!currentQuestion || hasAnswered) return;
+        hasAnswered = true;
+        stopSpeech();
+        const correctDay = weekdayForDate(currentQuestion);
+        const isCorrect = selectedDay === correctDay;
+        setAnswersEnabled(false);
+        elements.answerButtons.forEach(button => {
+          const buttonDay = Number(button.dataset.day);
+          if (buttonDay === correctDay) button.classList.add('is-correct');
+          if (buttonDay === selectedDay && !isCorrect) button.classList.add('is-wrong');
+        });
+
+        elements.feedback.className = `feedback show ${isCorrect ? 'correct' : 'incorrect'}`;
+        elements.feedbackTitle.textContent = isCorrect ? 'Correct!' : 'Not quite.';
+        elements.feedbackDetail.textContent = `${formatDate(currentQuestion)} was a ${DAY_NAMES[correctDay]}.`;
+        elements.dateDisplay.textContent = formatDate(currentQuestion);
+        elements.dateDisplay.classList.remove('hidden-date');
+        elements.questionLabel.textContent = 'Answer revealed';
+        elements.questionHint.textContent = isCorrect ? 'Nice work. Ready for another date?' : 'Take a moment to check the correct weekday, then try another.';
+        elements.soundRow.innerHTML = '';
+        showNextButton();
+        elements.announcer.textContent = isCorrect
+          ? `Correct. ${formatDate(currentQuestion)} was a ${DAY_NAMES[correctDay]}.`
+          : `Not quite. ${formatDate(currentQuestion)} was a ${DAY_NAMES[correctDay]}.`;
+      }
+
+      elements.regularMode.addEventListener('click', () => setMode('regular'));
+      elements.realtimeMode.addEventListener('click', () => setMode('realtime'));
+      elements.answerButtons.forEach(button => {
+        button.addEventListener('click', () => answerQuestion(Number(button.dataset.day)));
+      });
+      elements.rangePreset.addEventListener('change', event => {
+        applyPreset(event.target.value);
+      });
+      [elements.startYear, elements.endYear].forEach(input => {
+        input.addEventListener('input', () => {
+          elements.rangePreset.value = 'custom';
+          updateRangeSummary();
+        });
+        input.addEventListener('change', updateRangeSummary);
+      });
+
+      updateRangeSummary();
+      showStartButton();
+    })();
+  </script>
+</body>
+</html>
